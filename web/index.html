@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HonkVerifier - Proof Verification</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .wallet-info {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .wallet-address {
+            font-family: monospace;
+            font-size: 14px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.loading {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .status.info {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+
+        .info {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .info pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .help-text {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .button-group button {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 HonkVerifier</h1>
+        <p class="subtitle">Zero-Knowledge Proof Verification on Lisk Sepolia</p>
+
+        <div class="wallet-info">
+            <div class="wallet-address" id="walletAddress">Connecting...</div>
+        </div>
+
+        <div id="status" class="status"></div>
+
+        <div class="section">
+            <h2 class="section-title">Proof Data</h2>
+            
+            <div class="form-group">
+                <label>Option 1: Input Q1-Q4 Components (Numbers)</label>
+                <div class="grid-2">
+                    <input type="number" id="q1" placeholder="Q1 (e.g., 5)">
+                    <input type="number" id="q2" placeholder="Q2 (e.g., 10)">
+                    <input type="number" id="q3" placeholder="Q3 (e.g., 15)">
+                    <input type="number" id="q4" placeholder="Q4 (e.g., 20)">
+                </div>
+                <div class="help-text">Enter numeric values for Q1-Q4 components</div>
+            </div>
+
+            <div class="form-group">
+                <label>Option 2: Raw Hex Proof (Override)</label>
+                <textarea id="rawProof" placeholder="0x... (leave empty to use Q1-Q4 above)"></textarea>
+                <div class="help-text">Full proof bytes from ZK circuit (7520 bytes expected). If provided, overrides Q1-Q4.</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Public Inputs</h2>
+            
+            <div class="form-group">
+                <label>Operation (0=>=, 1===, 2=<=)</label>
+                <select id="op">
+                    <option value="0">Greater than or equal (>=)</option>
+                    <option value="1">Equal (==)</option>
+                    <option value="2">Less than or equal (<=)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Threshold</label>
+                <input type="number" id="threshold" value="20" placeholder="Threshold value">
+                <div class="help-text">The value to compare the sum against</div>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button onclick="generateAndVerify()">Generate Proof & Verify</button>
+            <button onclick="verifyOnChain()" style="background: #28a745;">Verify Only</button>
+        </div>
+
+        <div id="proofSection" class="info" style="display: none;">
+            <h3>Generated Proof</h3>
+            <pre id="proofData"></pre>
+        </div>
+
+        <div id="resultSection" class="info" style="display: none;">
+            <div id="result"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { ethers } from 'https://cdn.jsdelivr.net/npm/ethers@6.13.0/+esm';
+        import { config } from './config.js';
+
+        // Contract ABI for HonkVerifier
+        const VERIFIER_ABI = [
+            "function verify(bytes calldata, bytes32[] calldata) external view returns (bool)"
+        ];
+
+        const { VERIFIER_ADDRESS, LISK_SEPOLIA_RPC, LISK_SEPOLIA_CHAIN_ID, PRIVATE_KEY } = config;
+
+        let provider;
+        let signer;
+
+        // Initialize wallet with private key
+        async function initWallet() {
+            try {
+                showStatus('Connecting to Lisk Sepolia...', 'loading');
+                
+                provider = new ethers.JsonRpcProvider(LISK_SEPOLIA_RPC);
+                signer = new ethers.Wallet(PRIVATE_KEY, provider);
+                
+                const address = await signer.getAddress();
+                const balance = await provider.getBalance(address);
+                
+                document.getElementById('walletAddress').textContent = 
+                    address.slice(0, 6) + '...' + address.slice(-4) + 
+                    ' (Balance: ' + ethers.formatEther(balance) + ' ETH)';
+                
+                showStatus('Wallet connected successfully!', 'success');
+                console.log('Connected address:', address);
+            } catch (error) {
+                showStatus('Error connecting wallet: ' + error.message, 'error');
+                console.error('Connection error:', error);
+            }
+        }
+
+        // Verify on-chain
+        async function verifyOnChain() {
+            if (!signer) {
+                showStatus('Wallet not initialized!', 'error');
+                return;
+            }
+
+            try {
+                showStatus('Verifying proof on-chain...', 'loading');
+                
+                let proofBytes;
+                const rawProof = document.getElementById('rawProof').value.trim();
+                
+                if (rawProof) {
+                    // Use raw hex proof if provided
+                    proofBytes = rawProof.startsWith('0x') ? rawProof : '0x' + rawProof;
+                } else {
+                    // Build from Q1-Q4
+                    const q1 = document.getElementById('q1').value.trim();
+                    const q2 = document.getElementById('q2').value.trim();
+                    const q3 = document.getElementById('q3').value.trim();
+                    const q4 = document.getElementById('q4').value.trim();
+                    
+                    if (!q1 || !q2 || !q3 || !q4) {
+                        showStatus('Please fill in all Q1-Q4 fields or provide raw hex proof!', 'error');
+                        return;
+                    }
+                    
+                    // Convert to bytes32
+                    const q1Hex = BigInt(q1).toString(16).padStart(64, '0');
+                    const q2Hex = BigInt(q2).toString(16).padStart(64, '0');
+                    const q3Hex = BigInt(q3).toString(16).padStart(64, '0');
+                    const q4Hex = BigInt(q4).toString(16).padStart(64, '0');
+                    proofBytes = '0x' + q1Hex + q2Hex + q3Hex + q4Hex;
+                }
+                
+                const op = document.getElementById('op').value;
+                const threshold = document.getElementById('threshold').value;
+                
+                // Public inputs array
+                const publicInputsBytes32 = [
+                    '0x' + parseInt(op).toString(16).padStart(64, '0'),
+                    '0x' + parseInt(threshold).toString(16).padStart(64, '0')
+                ];
+                
+                console.log('Proof:', proofBytes);
+                console.log('Public Inputs:', publicInputsBytes32);
+                console.log('Proof length:', (proofBytes.length - 2) / 2, 'bytes');
+                
+                // Validate proof size
+                const actualBytes = (proofBytes.length - 2) / 2;
+                const expectedBytes = 7520; // From contract constants
+                
+                if (actualBytes !== expectedBytes) {
+                    showStatus(`Proof size mismatch! Expected ${expectedBytes} bytes, got ${actualBytes} bytes`, 'error');
+                    document.getElementById('result').innerHTML = 
+                        '<strong>❌ Invalid Proof Size</strong><br>' +
+                        `Expected: ${expectedBytes} bytes<br>` +
+                        `Got: ${actualBytes} bytes<br><br>` +
+                        'Q1-Q4 inputs create only 128 bytes. You need a complete proof from your ZK circuit generator.';
+                    document.getElementById('resultSection').style.display = 'block';
+                    return;
+                }
+                
+                // Create contract instance
+                const verifier = new ethers.Contract(VERIFIER_ADDRESS, VERIFIER_ABI, signer);
+                
+                // Call verify function (view function, returns boolean)
+                const result = await verifier.verify(proofBytes, publicInputsBytes32);
+                
+                document.getElementById('result').className = result ? 'info success' : 'info error';
+                document.getElementById('result').innerHTML = 
+                    '<strong>Verification Result:</strong> ' + (result ? '✅ VALID' : '❌ INVALID') + '<br>' +
+                    '<strong>Proof verified on Lisk Sepolia!</strong>';
+                
+                document.getElementById('resultSection').style.display = 'block';
+                showStatus('Verification complete!', 'success');
+            } catch (error) {
+                showStatus('Error verifying proof: ' + error.message, 'error');
+                console.error(error);
+                
+                document.getElementById('result').className = 'info error';
+                document.getElementById('result').innerHTML = 
+                    '<strong>Verification Failed:</strong><br>' + error.message;
+                document.getElementById('resultSection').style.display = 'block';
+            }
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status ' + type;
+            status.style.display = 'block';
+            
+            if (type === 'success' || type === 'error') {
+                setTimeout(() => {
+                    status.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        // Generate proof and verify
+        async function generateAndVerify() {
+            if (!signer) {
+                showStatus('Wallet not initialized!', 'error');
+                return;
+            }
+
+            try {
+                const q1 = document.getElementById('q1').value;
+                const q2 = document.getElementById('q2').value;
+                const q3 = document.getElementById('q3').value;
+                const q4 = document.getElementById('q4').value;
+                const op = document.getElementById('op').value;
+                const threshold = document.getElementById('threshold').value;
+
+                showStatus('Generating proof... This will take about a minute...', 'loading');
+
+                // Call backend API to generate proof
+                const response = await fetch('/generate-proof', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ q1, q2, q3, q4, op, threshold })
+                });
+
+                if (!response.ok) {
+                    const error = await response.text();
+                    throw new Error(error);
+                }
+
+                const data = await response.json();
+                
+                const sum = parseInt(q1) + parseInt(q2) + parseInt(q3) + parseInt(q4);
+                const opText = op == 0 ? '>=' : op == 1 ? '==' : '<=';
+                
+                // Check if statement is false (constraint not satisfied)
+                if (data.success === false || data.valid === false) {
+                    document.getElementById('result').className = 'info error';
+                    document.getElementById('result').innerHTML = 
+                        '<strong>Verification Result:</strong> ❌ FALSE<br>' +
+                        '<strong>The statement is false!</strong><br><br>' +
+                        'Sum: ' + q1 + ' + ' + q2 + ' + ' + q3 + ' + ' + q4 + ' = ' + sum + '<br>' +
+                        'Operation: ' + opText + '<br>' +
+                        'Threshold: ' + threshold + '<br><br>' +
+                        'Evaluation: ' + sum + ' ' + opText + ' ' + threshold + ' = <strong>FALSE</strong><br>' +
+                        '<em>Cannot generate a valid proof for a false statement.</em>';
+                    
+                    document.getElementById('resultSection').style.display = 'block';
+                    showStatus('Statement is false - no valid proof can be generated', 'error');
+                    return;
+                }
+                
+                const { proof, publicInputs } = data;
+                
+                // Display proof
+                document.getElementById('proofData').textContent = 
+                    'Proof: ' + proof.slice(0, 100) + '...\n' +
+                    'Public Inputs:\n  op: ' + publicInputs[0] + '\n  threshold: ' + publicInputs[1];
+                
+                document.getElementById('proofSection').style.display = 'block';
+                
+                showStatus('Proof generated! Now verifying on-chain...', 'loading');
+
+                // Verify on-chain
+                const verifier = new ethers.Contract(VERIFIER_ADDRESS, VERIFIER_ABI, signer);
+                
+                console.log('Proof:', proof);
+                console.log('Public Inputs:', publicInputs);
+                
+                // Call verify function (it's a view function, returns boolean)
+                const result = await verifier.verify(proof, publicInputs);
+                
+                document.getElementById('result').className = result ? 'info success' : 'info error';
+                document.getElementById('result').innerHTML = 
+                    '<strong>Verification Result:</strong> ' + (result ? '✅ VALID' : '❌ INVALID') + '<br>' +
+                    '<strong>Proof verified on Lisk Sepolia!</strong><br><br>' +
+                    'Sum: ' + q1 + ' + ' + q2 + ' + ' + q3 + ' + ' + q4 + ' = ' + sum + '<br>' +
+                    'Operation: ' + opText + '<br>' +
+                    'Threshold: ' + threshold + '<br><br>' +
+                    'Evaluation: ' + sum + ' ' + opText + ' ' + threshold + ' = <strong>TRUE</strong><br>' +
+                    '<em>Note: verify() is a view function (read-only, no transaction created)</em>';
+                
+                document.getElementById('resultSection').style.display = 'block';
+                showStatus('Verification complete!', 'success');
+            } catch (error) {
+                showStatus('Error: ' + error.message, 'error');
+                console.error(error);
+                
+                document.getElementById('result').className = 'info error';
+                document.getElementById('result').innerHTML = 
+                    '<strong>Verification Failed:</strong><br>' + error.message;
+                document.getElementById('resultSection').style.display = 'block';
+            }
+        }
+
+        // Make functions globally available
+        window.verifyOnChain = verifyOnChain;
+        window.generateAndVerify = generateAndVerify;
+
+        // Initialize wallet on page load
+        window.addEventListener('load', async () => {
+            await initWallet();
+        });
+    </script>
+</body>
+</html>

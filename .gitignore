@@ -1,0 +1,51 @@
+# Compiler files
+cache/
+out/
+
+# Ignores development broadcast logs
+!/broadcast
+/broadcast/*/31337/
+/broadcast/**/dry-run/
+
+# Docs
+docs/
+
+# Dotenv file
+.env
+web/.env
+web/config.js
+
+# Node modules
+node_modules/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Test coverage
+coverage/
+lcov.info
+
+# Build artifacts
+artifacts/
+typechain/
+typechain-types/
+
+# Sensitive files
+*.pem
+*.key
+.secret
+
+# Temporary files
+tmp/
+temp/
